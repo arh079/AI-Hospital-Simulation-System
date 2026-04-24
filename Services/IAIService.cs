@@ -7,5 +7,8 @@ namespace SimulationAPI.Services
         Task<string> SendRequestToAI(string systemPrompt, string userPrompt);
         Task<ResponseDto> ExtractSimulationData(string userMessage);
         Task<string> AnalyzeSimulation(SimulationAnalysisDto data);
+
+        
+
     }
 }

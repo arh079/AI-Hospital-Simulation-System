@@ -3,7 +3,7 @@
     public class ResponseDto
     {
 
-        public string ScenarioType { get; set; }
+        public required string ScenarioType { get; set; }
 
         public int? NumberOfPatients { get; set; }
         public List<int>? InterArrivalTimes { get; set; }

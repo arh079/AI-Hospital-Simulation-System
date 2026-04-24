@@ -2,17 +2,14 @@
 {
     public class SimulationAnalysisDto
     {
-        public double AvgWait { get; set; }
-        public double AvgResponse { get; set; }
-        public int MaxWait { get; set; }
-        public int MinWait { get; set; }
-        public int TotalTime { get; set; }
+        public required string ScenarioType { get; set; }
+        public int? NumberOfServers { get; set; }
 
-        public double AvgUtilization { get; set; }
 
-        
-        public List<double>? ServerUtilizations { get; set; }
+        // scenario payloads
+        public BasicDataDto? Basic {  get; set; }
+        public TripleDataDto? Triple { get; set; }
+        public InventoryDataDto? Inventory { get; set; }
 
-        public int NumberOfServers { get; set; }
     }
 }

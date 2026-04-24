@@ -160,15 +160,32 @@ namespace SimulationAPI.Services
         }
         public async Task<string> AnalyzeSimulation(SimulationAnalysisDto data)
         {
-            string serversInfo = data.NumberOfServers == 1 ? "Single server system"
-        :                        $"Multi-server system with {data.NumberOfServers} servers";
+            if (data == null)
+                throw new Exception("DTO is null");
 
-            string perServerUtil = data.ServerUtilizations != null
-                ? string.Join(", ", data.ServerUtilizations)
+            return data.ScenarioType?.ToLower() switch
+            {
+                "triple" => await AnalyzeTriple(data),
+                "inventory" => await AnalyzeInventory(data),
+                _ => await AnalyzeBasic(data)
+            };
+        }
+        private async Task<string> AnalyzeBasic(SimulationAnalysisDto data)
+        {
+            string serversInfo = data.NumberOfServers == 1 ? "Single server system":
+                              $"Multi-server system with {data.NumberOfServers} servers";
+
+            if (data.Basic == null)
+                throw new Exception("Basic data missing");
+
+            var b = data.Basic;
+
+            string perServerUtil = b.ServerUtilizations != null
+                ? string.Join(", ", b.ServerUtilizations)
                 : "N/A";
 
             var systemPrompt = @"
-                               - You are a hospital operations optimization expert.
+                             - You are a hospital operations optimization expert.
                                - You must provide SPECIFIC and ACTIONABLE recommendations
                                - Do NOT give general advice
                                - Every recommendation must include a clear action
@@ -184,24 +201,134 @@ namespace SimulationAPI.Services
                                - Do not use sumbols like *, \ and / ";
 
             var userPrompt = $@"
-                            System Type:   {serversInfo}
-                           
-                        Simulation Results:
-                        - Average Waiting Time: {data.AvgWait}
-                        - Average Response Time: {data.AvgResponse}
-                        - Max Waiting Time: {data.MaxWait}
-                        - Min Waiting Time: {data.MinWait}
-                        - Total Time: {data.TotalTime}
-                        - Average Utilization: {data.AvgUtilization}
-                        - Server Utilizations: {perServerUtil}
+                            System Type Info: {serversInfo}
 
-                        Tasks:
-                        1. Evaluate system performance
-                        3. Suggest practical improvements
-                        4. Focus on Reducing waiting time";
-
+                            Avg Wait: {b.AvgWait}
+                            Avg Response: {b.AvgResponse}
+                            Max Wait: {b.MaxWait}
+                            Min Wait: {b.MinWait}
+                            Total Time: {b.TotalTime}
+                            Avg Utilization: {b.AvgUtilization}
+                            Server Utilizations: {perServerUtil}
+                             Tasks:
+                            1. Evaluate system performance
+                            3. Suggest practical improvements
+                            4. Focus on Reducing waiting time";
+                            
 
             return await SendRequestToAI(systemPrompt, userPrompt);
         }
+        private async Task<string> AnalyzeTriple(SimulationAnalysisDto data)
+        {
+            string serversInfo = data.NumberOfServers == 1    ? "Single server system" : 
+                $"Multi-server system with {data.NumberOfServers} servers";
+
+            if (data.Triple == null)
+                throw new Exception("Triple data missing");
+
+            var t = data.Triple;
+
+            if (data.Basic == null)
+                throw new Exception("Basic data missing");
+
+            var b = data.Basic;
+
+            var systemPrompt = @"
+                                You are a medical triage system expert.
+                               - You must provide SPECIFIC and ACTIONABLE recommendations
+                               - Do NOT give general advice
+                               - Every recommendation must include a clear action
+                               - Include numbers when possible
+                               - Mention exact improvements (e.g. increase servers, reduce service time by X%)
+                               - Be concise
+                               - All recommendations must be numbered like:
+                                 1.
+                                 2.
+                                 3.
+
+                                System:
+                                - Cardiologist
+                                - Surgeon
+                                - General
+
+                                Focus on:
+                                - Doctor utilization balance
+                                - Patient distribution
+                                - Bottlenecks
+                                - Waiting time impact
+                                ";
+
+            var userPrompt = $@"
+                                SYSTEM INFO:  {serversInfo}
+                               
+                                COMMON METRICS:
+
+                                Avg Wait: {b.AvgWait}
+                                Avg Response: {b.AvgResponse}
+                                Max Wait: {b.MaxWait}
+                                Min Wait: {b.MinWait}
+                                Total Time: {b.TotalTime}
+                                Total Patients: {t.TotalPatients}
+
+                                DOCTOR UTILIZATION:
+
+                                Cardiologist: {t.CardiologistUtilization}
+                                Surgeon: {t.SurgeonUtilization}
+                                General: {t.GeneralUtilization}
+
+                                PATIENT DISTRIBUTION:
+
+                                Cardiologist Patients: {t.CardiologistPatients}
+                                Surgeon Patients: {t.SurgeonPatients}
+                                General Patients: {t.GeneralPatients}
+                                ";
+
+            return await SendRequestToAI(systemPrompt, userPrompt);
+        }
+        private async Task<string> AnalyzeInventory(SimulationAnalysisDto data)
+        {
+            if (data.Inventory == null)
+                throw new Exception("Inventory data missing");
+
+            var i = data.Inventory;
+
+            var systemPrompt = @"
+                            You are an inventory optimization expert.
+
+                            Focus on:
+                            - EOQ (Economic Order Quantity)
+                            - Profit optimization
+                            - Service level
+                            - Fill rate
+                            - Unsold inventory
+
+                            Give short actionable recommendations.
+                             - Include numbers when possible
+                             - Do NOT give general advice
+                             - All recommendations must be numbered like:
+                              1.
+                              2.
+                              3.
+                            ";
+
+            var userPrompt = $@"
+                            INVENTORY RESULTS:
+                           
+                            Optimal Order Quantity: {i.OptimalOrderQuantity}
+                            Critical Ratio: {i.CriticalRatio}
+
+                            STATISTICS:
+
+                            Total Profit: {i.TotalProfit}
+                            Avg Profit/Day: {i.AvgProfitPerDay}
+                            Service Level: {i.ServiceLevel}
+                            Total Unsold: {i.TotalUnsold}
+                            Fill Rate: {i.FillRate}
+                            Profit Margin: {i.ProfitMargin}
+                            ";
+
+            return await SendRequestToAI(systemPrompt, userPrompt);
+        }
+
     }
 }
